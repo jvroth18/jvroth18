@@ -24,3 +24,11 @@ Use the references from the current snapshot and check them again after navigati
 Only install this extension in the Chrome profile you intend to automate. Local processes running as your macOS account can use the socket. The extension can read and interact with granted sites using your existing sign-in. Keep Chrome’s site grants limited to sites you want to automate.
 
 To update, rerun the installer and reload the extension from `chrome://extensions`. To disconnect the bridge, disable the extension in Chrome.
+
+## Finish a sign-in remotely
+
+Set up [Chrome Remote Desktop](https://support.google.com/chrome/answer/1649523) on the Mac once. Use the same Google account to reach the Mac from your other device.
+
+When the bridge's tab reaches a login page, run `t3-chrome signin`. The command brings that exact tab forward and returns the login site's origin and a remote access link. From the remote device, connect to the Mac, choose the saved account in Chrome, and finish any verification. Leave the tab open so the same T3 thread can resume.
+
+To remember which entry to select for that site's login, use `t3-chrome signin --account 'work@example.com'`. The label is stored locally and can be removed with `t3-chrome signin --forget-account`. Use only a username or account label. The command leaves password entry and account selection in Chrome. It doesn't return saved passwords. If several services redirect to the same login origin, they share that origin's account label.

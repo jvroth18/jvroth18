@@ -20,6 +20,7 @@ SOCKET = ROOT / "bridge.sock"
 HOST = "com.jvroth18.t3_chrome_bridge"
 REQUEST_LIMIT = 65536
 RESPONSE_LIMIT = 1024 * 1024
+REMOTE_ACCESS = "https://remotedesktop.google.com/access"
 
 
 def encode(value):
@@ -101,6 +102,24 @@ def install():
     print(f"Load unpacked: {extension}\nExtension ID: {extension_id}")
 
 
+def account_label(site, new_label, forget):
+    with (ROOT / "accounts.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        accounts_path = ROOT / "accounts.json"
+        accounts = json.loads(accounts_path.read_text()) if accounts_path.exists() else {}
+        if forget:
+            accounts.pop(site, None)
+        elif new_label is not None:
+            accounts[site] = new_label.strip()
+        else:
+            return accounts.get(site)
+
+        with tempfile.NamedTemporaryFile(dir=ROOT, mode="w", delete=False) as file:
+            json.dump(accounts, file)
+        Path(file.name).replace(accounts_path)
+        return accounts.get(site)
+
+
 def main():
     if sys.argv[1:2] == ["--host"]:
         serve()
@@ -117,8 +136,21 @@ def main():
     typing = commands.add_parser("type")
     typing.add_argument("ref")
     typing.add_argument("text")
+    signin = commands.add_parser("signin", help="Show the current tab for a remote login")
+    labels = signin.add_mutually_exclusive_group()
+    labels.add_argument("--account", help="Remember a username or account label for this login site")
+    labels.add_argument("--forget-account", action="store_true", help="Remove this site's account label")
     options = parser.parse_args()
-    args = [value for key, value in vars(options).items() if key != "command"]
+    if options.command == "signin":
+        if options.account is not None and (
+            not options.account.strip()
+            or len(options.account) > 150
+            or not options.account.isprintable()
+        ):
+            parser.error("Use a printable account label between 1 and 150 characters.")
+        args = []
+    else:
+        args = [value for key, value in vars(options).items() if key != "command"]
     owner = os.environ.get("T3CODE_THREAD_ID") or "terminal"
     payload = encode({"owner": owner, "command": options.command, "args": args}) + b"\n"
     if len(payload) >= REQUEST_LIMIT:
@@ -132,7 +164,16 @@ def main():
         response = json.loads(connection.makefile("rb").readline(RESPONSE_LIMIT))
     if "error" in response:
         parser.exit(1, response["error"] + "\n")
-    print(json.dumps(response["result"], indent=2, ensure_ascii=False))
+    result = response["result"]
+    if options.command == "signin":
+        site = result["site"]
+        result["account"] = account_label(site, options.account, options.forget_account)
+        result["remote_access"] = REMOTE_ACCESS
+        result["next"] = (
+            "Connect to this Mac, select the saved login in Chrome, "
+            "and leave the tab open for T3."
+        )
+    print(json.dumps(result, indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":

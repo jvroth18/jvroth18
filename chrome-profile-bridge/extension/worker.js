@@ -64,8 +64,17 @@ async function dispatch({owner, command, args}) {
     await chrome.storage.session.remove(key);
     return "Closed";
   }
-  if (!["snapshot", "click", "type"].includes(command)) throw new Error("Unknown command.");
   const tab = await chrome.tabs.get(tabId);
+  if (command === "signin") {
+    // A sign-in redirect may be on a different origin. Focusing the tab
+    // doesn't need host access, and the bridge doesn't inspect the sign-in form.
+    const url = new URL(tab.url);
+    sitePattern(url.href);
+    await chrome.tabs.update(tabId, {active: true});
+    await chrome.windows.update(tab.windowId, {focused: true});
+    return {site: url.origin};
+  }
+  if (!["snapshot", "click", "type"].includes(command)) throw new Error("Unknown command.");
   await requireSite(tab.url);
   const [{result}] = await chrome.scripting.executeScript({
     target: {tabId},
