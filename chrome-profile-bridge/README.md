@@ -25,9 +25,13 @@ Only install this extension in the Chrome profile you intend to automate. Local 
 
 To update, rerun the installer and reload the extension from `chrome://extensions`. To disconnect the bridge, disable the extension in Chrome.
 
-## Finish a sign-in remotely
+## View the browser remotely
 
 Set up [Chrome Remote Desktop](https://support.google.com/chrome/answer/1649523) on the Mac once. Use the same Google account to reach the Mac from your other device.
+
+Run `t3-chrome view` whenever you want to see or take over the browser. It returns the remote access link and brings this T3 thread's tab forward if it has one. You can also connect directly to the Mac from Chrome Remote Desktop at any time. The remote session shows Chrome's full window, including browser dialogs and the saved-login picker. When you finish, leave the tab open and tell T3 to resume.
+
+## Finish a sign-in remotely
 
 When the bridge's tab reaches a login page, run `t3-chrome signin`. The command brings that exact tab forward and returns the login site's origin and a remote access link. From the remote device, connect to the Mac, choose the saved account in Chrome, and finish any verification. Leave the tab open so the same T3 thread can resume.
 

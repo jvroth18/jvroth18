@@ -1,4 +1,5 @@
 let port;
+let reconnectTimer;
 
 function connect() {
   if (port) return;
@@ -7,6 +8,12 @@ function connect() {
   connection.onDisconnect.addListener(() => {
     if (chrome.runtime.lastError) console.warn(chrome.runtime.lastError.message);
     port = undefined;
+    if (!reconnectTimer) {
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = undefined;
+        connect();
+      }, 2000);
+    }
   });
   connection.onMessage.addListener(async request => {
     let response;
@@ -58,6 +65,9 @@ async function dispatch({owner, command, args}) {
     await chrome.storage.session.set({[key]: tab.id});
     return {id: tab.id};
   }
+  if (command === "view" && tabId === undefined) {
+    return {tab_focused: false};
+  }
   if (tabId === undefined) throw new Error("Open a tab for this thread first.");
   if (command === "close") {
     await chrome.tabs.remove(tabId);
@@ -65,14 +75,12 @@ async function dispatch({owner, command, args}) {
     return "Closed";
   }
   const tab = await chrome.tabs.get(tabId);
-  if (command === "signin") {
-    // A sign-in redirect may be on a different origin. Focusing the tab
-    // doesn't need host access, and the bridge doesn't inspect the sign-in form.
-    const url = new URL(tab.url);
-    sitePattern(url.href);
+  if (command === "view" || command === "signin") {
+    const url = command === "signin" ? new URL(tab.url) : null;
+    if (url) sitePattern(url.href);
     await chrome.tabs.update(tabId, {active: true});
     await chrome.windows.update(tab.windowId, {focused: true});
-    return {site: url.origin};
+    return url ? {site: url.origin} : {tab_focused: true};
   }
   if (!["snapshot", "click", "type"].includes(command)) throw new Error("Unknown command.");
   await requireSite(tab.url);

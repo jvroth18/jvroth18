@@ -136,6 +136,7 @@ def main():
     typing = commands.add_parser("type")
     typing.add_argument("ref")
     typing.add_argument("text")
+    commands.add_parser("view", help="View this Mac's browser remotely")
     signin = commands.add_parser("signin", help="Show the current tab for a remote login")
     labels = signin.add_mutually_exclusive_group()
     labels.add_argument("--account", help="Remember a username or account label for this login site")
@@ -155,16 +156,22 @@ def main():
     payload = encode({"owner": owner, "command": options.command, "args": args}) + b"\n"
     if len(payload) >= REQUEST_LIMIT:
         parser.error("Request exceeds size limit.")
-    if not SOCKET.exists():
-        parser.exit(1, "Open Chrome with T3 Chrome Bridge enabled, then try again.\n")
-    with socket.socket(socket.AF_UNIX) as connection:
-        connection.settimeout(25)
-        connection.connect(str(SOCKET))
-        connection.sendall(payload)
-        response = json.loads(connection.makefile("rb").readline(RESPONSE_LIMIT))
+    try:
+        with socket.socket(socket.AF_UNIX) as connection:
+            connection.settimeout(3 if options.command == "view" else 25)
+            connection.connect(str(SOCKET))
+            connection.sendall(payload)
+            response = json.loads(connection.makefile("rb").readline(RESPONSE_LIMIT))
+    except (OSError, ValueError):
+        if options.command != "view":
+            raise
+        response = {"result": {"tab_focused": False, "bridge_connected": False}}
     if "error" in response:
         parser.exit(1, response["error"] + "\n")
     result = response["result"]
+    if options.command == "view":
+        result["remote_access"] = REMOTE_ACCESS
+        result["next"] = "Connect to this Mac to see and control Chrome."
     if options.command == "signin":
         site = result["site"]
         result["account"] = account_label(site, options.account, options.forget_account)
