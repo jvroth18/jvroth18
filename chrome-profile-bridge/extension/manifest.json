@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "T3 Chrome Bridge",
+  "version": "0.1.0",
+  "permissions": [
+    "nativeMessaging",
+    "scripting",
+    "storage",
+    "alarms",
+    "tabs"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjVX/FD7qCII4sfK7CNcxgpge7DINMb8nFJQTUiAnAiXXiAWCl+xp9fB6oiycf5LwzMZjUCJp0fIfwlNXs4S022+tAIqBRSyyr3EOUmqdiVB6FwSuJy0t96Sjlwpl/BvJEQQIlvRKh0uiuX3yQ2lSStxL58QHDYPlHmebQ7+2mTLcb+4pGPu4AbYXaaddl7opSnqE/hnRLntVdgAasQq+siqqfzGtZYgq0CaJTf8w8KIQbS0uc6qWISnZ9mJW6YmZY7AZAEaJ/OQLB676GUwi2M6fEPUbJ+eN4faU5KlDSqAJYBhhjfr+AT5Kn6QBn4wl3qP9qCd+MK1EGBYjrQboqwIDAQAB"
+}
