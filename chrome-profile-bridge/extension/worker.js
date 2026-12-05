@@ -22,8 +22,14 @@ function connect() {
 chrome.alarms.onAlarm.addListener(({name}) => {
   if (name === "reconnect") connect();
 });
-chrome.alarms.create("reconnect", {periodInMinutes: 0.5});
-connect();
+function start() {
+  chrome.alarms.create("reconnect", {periodInMinutes: 0.5});
+  connect();
+}
+
+chrome.runtime.onInstalled.addListener(start);
+chrome.runtime.onStartup.addListener(start);
+start();
 
 function sitePattern(value) {
   const url = new URL(value);
